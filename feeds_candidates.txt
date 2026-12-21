@@ -1,4 +1,3 @@
 dev|hn_newest|https://hnrss.org/newest
 market|hn_ask|https://hnrss.org/ask
 dev|devto_latest|https://dev.to/feed
-dev|lobsters_active|https://lobste.rs/active.rss

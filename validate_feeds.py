@@ -31,7 +31,7 @@ def load_candidates(path: str):
             entries.append({"name": title, "cat": cat, "url": url})
         return entries
 
-    with open(path, encoding="utf-8") as fh:
+    with open(path, encoding="utf-8-sig") as fh:
         for line in fh:
             raw = line.strip()
             if not raw or raw.startswith("#"):
@@ -137,6 +137,7 @@ def main():
     parser.add_argument("--timeout", type=int, default=12, help="Per-request timeout in seconds")
     parser.add_argument("--min-items", type=int, default=1, help="Minimum item/entry elements required")
     parser.add_argument("--keep-reddit", action="store_true", help="Preserve existing reddit array in sources.json")
+    parser.add_argument("--allow-empty", action="store_true", help="Allow overwriting sources.json even when 0 feeds are valid")
     args = parser.parse_args()
 
     candidates = load_candidates(args.input)
@@ -166,12 +167,15 @@ def main():
 
     valid_feeds.sort(key=lambda x: x["name"])
 
+    if not valid_feeds and not args.allow_empty:
+        print("Aborting: 0 valid feeds (network/DNS issue). Use --allow-empty to force.", file=sys.stderr)
+        sys.exit(2)
+
     out_payload = {
         "reddit": existing_reddit,
         "feeds": valid_feeds,
     }
-    with open(path, encoding="utf-8-sig") as fh:
-
+    with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(out_payload, fh, ensure_ascii=False, indent=2)
 
     with open(args.quarantine, "w", encoding="utf-8") as fh:
