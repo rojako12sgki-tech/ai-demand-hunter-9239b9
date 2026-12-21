@@ -143,6 +143,12 @@
       "url": "https://dev.to/feed"
     },
     {
+      "name": "hn_ask",
+      "cat": "market",
+      "every": 3600,
+      "url": "https://hnrss.org/ask"
+    },
+    {
       "name": "hn_newest",
       "cat": "dev",
       "every": 3600,

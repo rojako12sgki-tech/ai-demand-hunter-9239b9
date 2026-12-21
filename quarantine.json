@@ -2,9 +2,5 @@
   {
     "url": "https://lobste.rs/active.rss",
     "reason": "HTTP 404"
-  },
-  {
-    "url": "https://hnrss.org/ask",
-    "reason": "URLError: <urlopen error timed out>"
   }
 ]
