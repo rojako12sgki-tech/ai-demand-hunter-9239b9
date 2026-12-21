@@ -1,0 +1,39 @@
+name: hunter
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: hunter
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - name: Restore state
+        uses: actions/cache/restore@v6
+        with:
+          path: state
+          key: hunter-state-${{ github.run_id }}
+          restore-keys: |
+            hunter-state-
+      - name: Run hunter
+        env:
+          HUNTER_DB: state/hunter.db
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          mkdir -p state
+          python3 main.py --once
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: state
+          key: hunter-state-${{ github.run_id }}

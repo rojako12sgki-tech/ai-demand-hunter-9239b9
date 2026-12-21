@@ -1,0 +1,1 @@
+"""AI Demand Hunter v2.0 - Local-First Autonomous Economic Intelligence."""

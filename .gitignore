@@ -1,0 +1,9 @@
+.env
+*.db
+*.log
+backup_*/
+dashboard.html
+opportunities.csv
+state/
+__pycache__/
+start.bat
