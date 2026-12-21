@@ -1,18 +1,31 @@
-import gzip, html, json, os, re, time, random
-import urllib.request, urllib.error
+import gzip
+import html
+import json
+import os
+import random
+import re
+import time
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from config import BASE, USER_AGENT, POLL_SECONDS, OTHER_FEED_SECONDS
+from config import BASE, OTHER_FEED_SECONDS, POLL_SECONDS, USER_AGENT
 import db
 
 _val = {}
+_last_req_ts = 0.0
+_sub_cat_map = {}
 
 
 class Source:
     def __init__(self, name, kind, cat, every, url="", subs=None):
-        self.name, self.kind, self.cat, self.every = name, kind, cat, every
-        self.url, self.subs = url, subs or []
+        self.name = name
+        self.kind = kind
+        self.cat = cat
+        self.every = every
+        self.url = url
+        self.subs = subs or []
         self.next_due = random.uniform(0, min(every, 30))
         self.fails = 0
         self.disabled = False
@@ -38,29 +51,52 @@ def to_ts(v):
     return d.timestamp()
 
 
-def http_get(url, timeout=25):
-    h = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip",
-         "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml, */*"}
+def _wait_rate_limit(min_s=5.0, max_s=9.0):
+    global _last_req_ts
+    wait = (_last_req_ts + random.uniform(min_s, max_s)) - time.time()
+    if wait > 0:
+        time.sleep(wait)
+    _last_req_ts = time.time()
+
+
+def http_get(url, timeout=25, retries=2):
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept-Encoding": "gzip",
+        "Accept": "application/atom+xml, application/rss+xml, application/xml, text/xml, */*",
+    }
     if url in _val:
-        h.update(_val[url])
-    req = urllib.request.Request(url, headers=h)
-    try:
-        r = urllib.request.urlopen(req, timeout=timeout)
-    except urllib.error.HTTPError as e:
-        if e.code == 304:
-            return None
-        raise
-    data = r.read()
-    if r.headers.get("Content-Encoding") == "gzip":
-        data = gzip.decompress(data)
-    cond = {}
-    if r.headers.get("ETag"):
-        cond["If-None-Match"] = r.headers["ETag"]
-    if r.headers.get("Last-Modified"):
-        cond["If-Modified-Since"] = r.headers["Last-Modified"]
-    if cond:
-        _val[url] = cond
-    return data
+        headers.update(_val[url])
+
+    for attempt in range(retries + 1):
+        _wait_rate_limit()
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    data = gzip.decompress(data)
+                cond = {}
+                if r.headers.get("ETag"):
+                    cond["If-None-Match"] = r.headers["ETag"]
+                if r.headers.get("Last-Modified"):
+                    cond["If-Modified-Since"] = r.headers["Last-Modified"]
+                if cond:
+                    _val[url] = cond
+                return data
+        except urllib.error.HTTPError as e:
+            if e.code == 304:
+                return None
+            if e.code == 429 and attempt < retries:
+                retry_after = e.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    sleep_s = min(int(retry_after), 60)
+                else:
+                    sleep_s = 15 * (attempt + 1) + random.uniform(2, 6)
+                time.sleep(sleep_s)
+                continue
+            raise
+    return None
 
 
 def parse_feed(data):
@@ -69,7 +105,16 @@ def parse_feed(data):
     for e in root.iter():
         if e.tag.split("}")[-1] not in ("item", "entry"):
             continue
-        d = {"uid": "", "title": "", "url": "", "body": "", "date": None, "updated": None, "community": "", "author": ""}
+        d = {
+            "uid": "",
+            "title": "",
+            "url": "",
+            "body": "",
+            "date": None,
+            "updated": None,
+            "community": "",
+            "author": "",
+        }
         for c in e:
             n = c.tag.split("}")[-1]
             if n == "title":
@@ -96,15 +141,25 @@ def parse_feed(data):
                     d["community"] = t.strip()
             elif n == "author":
                 nm = c.find("{*}name")
-                d["author"] = ((nm.text or "") if nm is not None else clean(c.text)).strip().replace("/u/", "")
+                d["author"] = (
+                    (nm.text or "") if nm is not None else clean(c.text)
+                ).strip().replace("/u/", "")
+
         body = re.sub(r"submitted by.*$", "", d["body"], flags=re.I)[:1500]
-        items.append({"uid": d["uid"] or d["url"], "title": d["title"], "url": d["url"], "body": body.strip(),
-                      "ts": to_ts(d["date"] or d["updated"]), "community": d["community"], "author": d["author"]})
+        items.append({
+            "uid": d["uid"] or d["url"],
+            "title": d["title"],
+            "url": d["url"],
+            "body": body.strip(),
+            "ts": to_ts(d["date"] or d["updated"]),
+            "community": d["community"],
+            "author": d["author"],
+        })
     return items
 
 
-def fetch_reddit(subs):
-    url = "https://www.reddit.com/r/" + "+".join(subs) + "/new/.rss?limit=100"
+def fetch_reddit(subs, limit=50):
+    url = f"https://old.reddit.com/r/{'+'.join(subs)}/new/.rss?limit={limit}"
     try:
         data = http_get(url)
     except urllib.error.HTTPError as e:
@@ -112,9 +167,9 @@ def fetch_reddit(subs):
             if len(subs) == 1:
                 return [], list(subs)
             mid = len(subs) // 2
-            a, da = fetch_reddit(subs[:mid])
-            b, dbb = fetch_reddit(subs[mid:])
-            return a + b, da + dbb
+            a, da = fetch_reddit(subs[:mid], limit=limit)
+            b, db_dead = fetch_reddit(subs[mid:], limit=limit)
+            return a + b, da + db_dead
         raise
     return (parse_feed(data) if data else []), []
 
@@ -123,32 +178,70 @@ def fetch_source(src):
     if src.kind == "reddit":
         items, dead = fetch_reddit(src.subs)
         for it in items:
+            comm = (it.get("community") or "").strip()
+            comm_key = comm.lower().replace("r/", "").strip("/")
+            it["community"] = comm or "reddit"
+            it["cat"] = _sub_cat_map.get(comm_key, src.cat)
             it["source"] = src.name
-            it["community"] = it["community"] or "reddit"
         return items, dead
+
     data = http_get(src.url)
     items = parse_feed(data) if data else []
     for it in items:
         it["source"] = src.name
         it["community"] = it["community"] or src.name
+        it["cat"] = src.cat
     return items, []
 
 
-def load():
+def load(batch_size=30):
+    global _sub_cat_map
     path = os.path.join(BASE, "sources.json")
-    cfg = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as fh:
+        cfg = json.load(fh)
+
     dead = db.dead_subs()
-    out = []
+    _sub_cat_map = {}
+    all_subs = []
+    seen = set()
+
     for g in cfg.get("reddit", []):
-        subs = [s for s in g["subs"] if s.lower() not in dead]
-        for i in range(0, len(subs), 10):
-            chunk = subs[i:i + 10]
-            out.append(Source(f"reddit:{g['cat']}:{i // 10 + 1}", "reddit", g["cat"], POLL_SECONDS, subs=chunk))
+        cat = g.get("cat", "other")
+        for s in g.get("subs", []):
+            key = s.strip().lower()
+            if not key or key in dead or key in seen:
+                continue
+            seen.add(key)
+            _sub_cat_map[key] = cat
+            all_subs.append(s.strip())
+
+    out = []
+    for i in range(0, len(all_subs), batch_size):
+        chunk = all_subs[i:i + batch_size]
+        out.append(
+            Source(
+                name=f"reddit:batch:{i // batch_size + 1}",
+                kind="reddit",
+                cat="mixed",
+                every=POLL_SECONDS,
+                subs=chunk,
+            )
+        )
+
     for f in cfg.get("feeds", []):
-        out.append(Source(f["name"], "feed", f.get("cat", "other"), int(f.get("every", OTHER_FEED_SECONDS)), url=f["url"]))
+        out.append(
+            Source(
+                name=f["name"],
+                kind="feed",
+                cat=f.get("cat", "other"),
+                every=int(f.get("every", OTHER_FEED_SECONDS)),
+                url=f["url"],
+            )
+        )
     return out
 
 
 def count_total(cfg_path=None):
-    cfg = json.load(open(cfg_path or os.path.join(BASE, "sources.json"), encoding="utf-8"))
+    with open(cfg_path or os.path.join(BASE, "sources.json"), encoding="utf-8") as fh:
+        cfg = json.load(fh)
     return sum(len(g["subs"]) for g in cfg.get("reddit", [])) + len(cfg.get("feeds", []))

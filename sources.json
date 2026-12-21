@@ -1,139 +1,139 @@
 {
- "reddit": [
-  {
-   "cat": "market",
-   "subs": [
-    "forhire",
-    "slavelabour",
-    "HungryArtists",
-    "DoMyExcel",
-    "hiring",
-    "DesignJobs",
-    "commissions",
-    "artcommissions",
-    "gameDevClassifieds",
-    "hireawriter",
-    "Jobs4Bitcoins",
-    "jobbit",
-    "Discord_Bots",
-    "TelegramBots",
-    "microtasks",
-    "beermoney",
-    "sidehustle",
-    "freelance",
-    "Fiverr",
-    "Upwork"
-   ]
-  },
-  {
-   "cat": "deals",
-   "subs": [
-    "GameDeals",
-    "FreeGameFindings",
-    "freegames",
-    "Freebies",
-    "FREE",
-    "giveaways",
-    "Giveaway",
-    "RandomActsOfGaming",
-    "AppHookup",
-    "googleplaydeals",
-    "appsales",
-    "SteamGameSwap",
-    "humblebundle",
-    "FreeEBOOKS",
-    "AppSumo"
-   ]
-  },
-  {
-   "cat": "business",
-   "subs": [
-    "Entrepreneur",
-    "startups",
-    "SideProject",
-    "indiehackers",
-    "SaaS",
-    "smallbusiness",
-    "ecommerce",
-    "Etsy",
-    "EtsySellers",
-    "passive_income",
-    "juststart",
-    "digital_marketing",
-    "SEO",
-    "NewTubers",
-    "copywriting",
-    "Flipping",
-    "freelanceWriters"
-   ]
-  },
-  {
-   "cat": "ai",
-   "subs": [
-    "ChatGPT",
-    "ChatGPTCoding",
-    "AI_Agents",
-    "automation",
-    "n8n",
-    "zapier",
-    "nocode"
-   ]
-  },
-  {
-   "cat": "python",
-   "subs": [
-    "webscraping",
-    "learnpython",
-    "Python"
-   ]
-  },
-  {
-   "cat": "data",
-   "subs": [
-    "excel",
-    "googlesheets",
-    "vba"
-   ]
-  },
-  {
-   "cat": "web",
-   "subs": [
-    "webdev",
-    "web_design",
-    "Wordpress",
-    "shopify"
-   ]
-  },
-  {
-   "cat": "security",
-   "subs": [
-    "bugbounty",
-    "netsec",
-    "cybersecurity"
-   ]
-  },
-  {
-   "cat": "design",
-   "subs": [
-    "graphic_design",
-    "logodesign",
-    "VideoEditing",
-    "VoiceActing"
-   ]
-  },
-  {
-   "cat": "gaming",
-   "subs": [
-    "gamedev"
-   ]
-  },
-  {
-   "cat": "files",
-   "subs": [
-    "Translation",
-    "translator"
-   ]
-  }
- ],
- "feeds": []
+  "reddit": [
+    {
+      "cat": "market",
+      "subs": [
+        "forhire",
+        "slavelabour",
+        "HungryArtists",
+        "DoMyExcel",
+        "hiring",
+        "DesignJobs",
+        "commissions",
+        "artcommissions",
+        "gameDevClassifieds",
+        "hireawriter",
+        "Jobs4Bitcoins",
+        "jobbit",
+        "Discord_Bots",
+        "TelegramBots",
+        "microtasks",
+        "beermoney",
+        "sidehustle",
+        "freelance",
+        "Fiverr",
+        "Upwork"
+      ]
+    },
+    {
+      "cat": "deals",
+      "subs": [
+        "GameDeals",
+        "FreeGameFindings",
+        "freegames",
+        "Freebies",
+        "FREE",
+        "giveaways",
+        "Giveaway",
+        "RandomActsOfGaming",
+        "AppHookup",
+        "googleplaydeals",
+        "appsales",
+        "SteamGameSwap",
+        "humblebundle",
+        "FreeEBOOKS",
+        "AppSumo"
+      ]
+    },
+    {
+      "cat": "business",
+      "subs": [
+        "Entrepreneur",
+        "startups",
+        "SideProject",
+        "indiehackers",
+        "SaaS",
+        "smallbusiness",
+        "ecommerce",
+        "Etsy",
+        "EtsySellers",
+        "passive_income",
+        "juststart",
+        "digital_marketing",
+        "SEO",
+        "NewTubers",
+        "copywriting",
+        "Flipping",
+        "freelanceWriters"
+      ]
+    },
+    {
+      "cat": "ai",
+      "subs": [
+        "ChatGPT",
+        "ChatGPTCoding",
+        "AI_Agents",
+        "automation",
+        "n8n",
+        "zapier",
+        "nocode"
+      ]
+    },
+    {
+      "cat": "python",
+      "subs": [
+        "webscraping",
+        "learnpython",
+        "Python"
+      ]
+    },
+    {
+      "cat": "data",
+      "subs": [
+        "excel",
+        "googlesheets",
+        "vba"
+      ]
+    },
+    {
+      "cat": "web",
+      "subs": [
+        "webdev",
+        "web_design",
+        "Wordpress",
+        "shopify"
+      ]
+    },
+    {
+      "cat": "security",
+      "subs": [
+        "bugbounty",
+        "netsec",
+        "cybersecurity"
+      ]
+    },
+    {
+      "cat": "design",
+      "subs": [
+        "graphic_design",
+        "logodesign",
+        "VideoEditing",
+        "VoiceActing"
+      ]
+    },
+    {
+      "cat": "gaming",
+      "subs": [
+        "gamedev"
+      ]
+    },
+    {
+      "cat": "files",
+      "subs": [
+        "Translation",
+        "translator"
+      ]
+    }
+  ],
+  "feeds": []
 }
