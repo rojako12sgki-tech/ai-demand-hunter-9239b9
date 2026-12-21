@@ -7,3 +7,8 @@ opportunities.csv
 state/
 __pycache__/
 start.bat
+
+_archive_legacy_*/
+backup_*/
+hold_trap_log.json
+decisions_log.jsonl

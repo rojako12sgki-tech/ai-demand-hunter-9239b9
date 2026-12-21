@@ -17,6 +17,23 @@ def priority(score):
 
 
 def build(opp):
+    if isinstance(opp, dict):
+        _pl = opp.get("payload")
+        if isinstance(_pl, dict):
+            _pl = dict(_pl)
+            _sc = _pl.get("score")
+            if _sc is None:
+                _sc = opp.get("score", 0.0)
+            try:
+                _pl["score"] = float(_sc) if _sc is not None else 0.0
+            except Exception:
+                _pl["score"] = 0.0
+            if not _pl.get("mode"):
+                _pl["mode"] = opp.get("kind") or "opp"
+            if not _pl.get("category"):
+                _pl["category"] = opp.get("category") or "general"
+            opp = dict(opp)
+            opp["payload"] = _pl
     p = opp["payload"]
     rv = p.get("review", {})
     w = p["wanted"]
@@ -60,28 +77,38 @@ def build(opp):
         L.append(f"  {i}) {s}")
     if p.get("flags"):
         L.append("⚠ تحذيرات: " + "، ".join(p["flags"]))
-    L.append(f"🆔 #{opp['id']}  |  الدرجة {p['score']}")
+    L.append(f"🆔 #{opp.get("id", 0)}  |  الدرجة {p['score']}")
     msg = "\n".join(L)
     b = msg.encode("utf-8")
     if len(b) > 3900:
         msg = b[:3900].decode("utf-8", "ignore") + "…"
     profit = (n or {}).get("profit", p.get("value", 0))
-    title = f"{'🔥' if p['score'] >= 4 else '💡'} ${profit:.2f} | {KIND_SHORT[p['mode']]} | {p['category']}"
+    title = f"{'🔥' if p['score'] >= 4 else '💡'} ${profit:.2f} | {KIND_SHORT.get(p.get("mode"), str(p.get("mode") or "OPP"))} | {p['category']}"
     actions = [{"action": "view", "label": "فتح الطلب", "url": w["url"]}]
     if p.get("offer"):
         actions.append({"action": "view", "label": "فتح العرض", "url": p["offer"]["url"]})
-    return title, msg, priority(p["score"]), w["url"], actions
+    return title, msg, priority(p.get("score", opp.get("score", 0.0))), w["url"], actions
 
 
 def send(title, message, prio=3, click=None, actions=None, tags=None):
     if not NTFY_TOPIC:
         print("[NTFY_TOPIC غير مضبوط]", title)
         return False
-    body = {"topic": NTFY_TOPIC, "title": title[:200], "message": message[:3900], "priority": prio}
-    if click:
-        body["click"] = click
-    if actions:
-        body["actions"] = actions[:3]
+    try:
+        prio_int = min(5, max(1, int(prio)))
+    except Exception:
+        prio_int = 3
+    body = {"topic": NTFY_TOPIC, "title": str(title or "")[:200], "message": str(message or "")[:3900], "priority": prio_int}
+    click_str = str(click or "").strip()
+    if click_str.startswith(("http://", "https://")) and not any(ch.isspace() for ch in click_str):
+        body["click"] = click_str
+    if isinstance(actions, list):
+        valid_actions = []
+        for a in actions[:3]:
+            if isinstance(a, dict) and a.get("label") and str(a.get("url", "")).strip().startswith(("http://", "https://")):
+                valid_actions.append(a)
+        if valid_actions:
+            body["actions"] = valid_actions
     if tags:
         body["tags"] = tags
     req = urllib.request.Request(NTFY_SERVER.rstrip("/") + "/", data=json.dumps(body).encode("utf-8"),
@@ -90,7 +117,12 @@ def send(title, message, prio=3, click=None, actions=None, tags=None):
         urllib.request.urlopen(req, timeout=20).read()
         return True
     except urllib.error.HTTPError as e:
-        print("ntfy HTTP", e.code)
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", "replace").strip()
+        except Exception:
+            pass
+        print("ntfy HTTP", e.code, detail)
         if e.code == 429:
             time.sleep(10)
     except Exception as ex:
@@ -99,6 +131,22 @@ def send(title, message, prio=3, click=None, actions=None, tags=None):
 
 
 def notify(opp):
+    if isinstance(opp, dict):
+        opp = dict(opp)
+        if opp.get("score") is None:
+            opp["score"] = 0.0
+        if opp.get("profit") is None:
+            opp["profit"] = 0.0
+    if not isinstance(opp.get("payload"), dict):
+        opp = dict(opp)
+        opp["payload"] = {
+            "mode": opp.get("kind") or "diy",
+            "category": "other",
+            "community": "hunter_v2",
+            "wanted": {"title": opp.get("token") or "فرصة مكتشفة", "url": "", "age_min": 5},
+            "diy": {"budget": float(opp.get("profit") or 0.0), "cost": 0.0, "fees": 0.0, "profit": float(opp.get("profit") or 0.0), "margin": 0.0},
+            "review": {"ai": False, "provider": "fallback", "verdict": "act", "confidence": 70, "risk": "low"},
+        }
     kind = opp["payload"]["mode"]
     if db.notif_count_today() >= NTFY_DAILY_CAP:
         return False
@@ -108,7 +156,7 @@ def notify(opp):
     ok = send(t, m, pr, click, acts)
     if ok:
         db.log_notif(kind)
-        db.set_notified(opp["id"])
+        db.set_notified(opp.get("id", 0))
         time.sleep(1)
     return ok
 
