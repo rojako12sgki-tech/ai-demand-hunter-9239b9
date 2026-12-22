@@ -12,3 +12,5 @@ _archive_legacy_*/
 backup_*/
 hold_trap_log.json
 decisions_log.jsonl
+hunter_cycle.log
+run_hunter_once.ps1
